@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>TitanicSurvivor — Passenger Survival Predictor</title>
+<style>
+/* ── Reset & Base ── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#0a1628;color:#e8e8e8;min-height:100vh}
+
+/* ── Header ── */
+header{background:linear-gradient(135deg,#0d2b4e,#1a4a7a);padding:18px 32px;border-bottom:2px solid #2980b9;display:flex;align-items:center;gap:14px}
+header h1{font-size:1.4rem;font-weight:700;letter-spacing:.03em;color:#85c1e9}
+header p{font-size:.82rem;color:#7fb3d3;margin-top:2px}
+.ship-icon{font-size:2rem}
+
+/* ── Layout ── */
+.container{max-width:1100px;margin:0 auto;padding:24px 18px;display:grid;grid-template-columns:380px 1fr;gap:22px}
+@media(max-width:800px){.container{grid-template-columns:1fr}}
+
+/* ── Cards ── */
+.card{background:#0f2035;border:1px solid #1e3a5f;border-radius:10px;padding:20px}
+.card h2{font-size:.9rem;font-weight:600;color:#5dade2;border-bottom:1px solid #1e3a5f;padding-bottom:8px;margin-bottom:14px;letter-spacing:.05em;text-transform:uppercase}
+
+/* ── Form ── */
+.sec-label{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fb3d3;margin:12px 0 7px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:.76rem;color:#aab8c2;font-weight:500}
+.field select,.field input{padding:7px 9px;background:#0a1628;border:1px solid #2e5a8a;border-radius:6px;color:#e8e8e8;font-size:.86rem;transition:border-color .2s}
+.field select:focus,.field input:focus{outline:none;border-color:#5dade2}
+.field select option{background:#0a1628}
+
+button{width:100%;margin-top:16px;padding:11px;background:#2980b9;color:#fff;border:none;border-radius:7px;font-size:.95rem;font-weight:600;cursor:pointer;letter-spacing:.02em;transition:background .2s}
+button:hover{background:#1f618d}
+button:disabled{background:#2c3e50;cursor:not-allowed}
+
+/* ── Result ── */
+.result{display:none;margin-top:14px;padding:14px;border-radius:8px;border-left:4px solid #27ae60;background:rgba(39,174,96,.08)}
+.result.perished{border-color:#c0392b;background:rgba(192,57,43,.08)}
+.survival-text{font-size:1.4rem;font-weight:700;margin-bottom:4px}
+.survived{color:#2ecc71}.perished-txt{color:#e74c3c}
+.prob-text{font-size:.84rem;color:#aab8c2;margin-bottom:8px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{padding:3px 11px;border-radius:20px;font-size:.74rem;font-weight:600}
+.b-green{background:rgba(39,174,96,.2);color:#2ecc71;border:1px solid #27ae60}
+.b-red{background:rgba(192,57,43,.2);color:#e74c3c;border:1px solid #c0392b}
+.b-amber{background:rgba(243,156,18,.2);color:#f39c12;border:1px solid #f39c12}
+.b-blue{background:rgba(41,128,185,.2);color:#5dade2;border:1px solid #2980b9}
+
+/* ── Metrics ── */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.metric{background:#0a1628;border:1px solid #1e3a5f;border-radius:7px;padding:10px 12px}
+.metric .lbl{font-size:.7rem;color:#7fb3d3;font-weight:600;text-transform:uppercase}
+.metric .val{font-size:1.15rem;font-weight:700;color:#5dade2;margin-top:3px}
+
+/* ── Tabs ── */
+.tabs{display:flex;margin-bottom:14px;border-radius:6px;overflow:hidden;border:1px solid #1e3a5f}
+.tab{flex:1;padding:8px;font-size:.78rem;font-weight:600;background:#0a1628;border:none;cursor:pointer;color:#7fb3d3;transition:background .15s}
+.tab.active{background:#2980b9;color:#fff}
+.tab-content img{width:100%;border-radius:6px;margin-top:2px}
+.no-chart{text-align:center;padding:30px;color:#4a6a8a;font-size:.86rem;background:#0a1628;border-radius:6px;border:1px dashed #1e3a5f}
+
+/* ── History table ── */
+.hist-table{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:4px}
+.hist-table th{background:#0a1628;padding:7px 9px;text-align:left;font-weight:600;color:#5dade2;border-bottom:1px solid #1e3a5f}
+.hist-table td{padding:6px 9px;border-bottom:1px solid #0f2035}
+.hist-table tr:hover td{background:#12283d}
+.empty{text-align:center;color:#4a6a8a;padding:20px;font-size:.86rem}
+
+/* ── Loader ── */
+#loading{display:none;text-align:center;padding:6px;color:#5dade2;font-size:.84rem}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #1e3a5f;border-top-color:#5dade2;border-radius:50%;animation:sp .7s linear infinite;margin-right:6px;vertical-align:middle}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ship-icon">🚢</div>
+  <div>
+    <h1>TitanicSurvivor</h1>
+    <p>Passenger Survival Prediction · ML Classifier · 1912 RMS Titanic</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- LEFT: Input form -->
+  <div class="card">
+    <h2>Passenger Details</h2>
+
+    <div class="sec-label">Personal</div>
+    <div class="row2">
+      <div class="field">
+        <label>Title</label>
+        <select id="title">
+          <option value="Mr">Mr</option>
+          <option value="Mrs">Mrs</option>
+          <option value="Miss">Miss</option>
+          <option value="Master">Master</option>
+          <option value="Rare">Rare (Dr/Rev/Col…)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sex</label>
+        <select id="sex">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Age (years)</label>
+        <input type="number" id="age" value="28" min="1" max="80">
+      </div>
+      <div class="field">
+        <label>Passenger Class</label>
+        <select id="pclass">
+          <option value="1">1st Class</option>
+          <option value="2">2nd Class</option>
+          <option value="3" selected>3rd Class</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec-label">Family</div>
+    <div class="row2">
+      <div class="field">
+        <label>Siblings / Spouses</label>
+        <input type="number" id="sibsp" value="0" min="0" max="8">
+      </div>
+      <div class="field">
+        <label>Parents / Children</label>
+        <input type="number" id="parch" value="0" min="0" max="6">
+      </div>
+    </div>
+
+    <div class="sec-label">Ticket</div>
+    <div class="row2">
+      <div class="field">
+        <label>Fare Paid (£)</label>
+        <input type="number" id="fare" value="15" min="0" max="600" step="0.5">
+      </div>
+      <div class="field">
+        <label>Port of Embarkation</label>
+        <select id="embarked">
+          <option value="S">Southampton (S)</option>
+          <option value="C">Cherbourg (C)</option>
+          <option value="Q">Queenstown (Q)</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="predict-btn" onclick="runPredict()">⚓ Predict Survival</button>
+    <div id="loading"><span class="spin"></span>Running classifier...</div>
+
+    <div class="result" id="result">
+      <div class="survival-text" id="survival-text">—</div>
+      <div class="prob-text"    id="prob-text"></div>
+      <div class="badges"       id="badges"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Charts + History -->
+  <div>
+    <!-- Metrics row -->
+    <div class="card" style="margin-bottom:18px">
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Best Model</div><div class="val" id="m-name" style="font-size:.85rem">—</div></div>
+        <div class="metric"><div class="lbl">Test AUC</div><div class="val" id="m-auc">—</div></div>
+        <div class="metric"><div class="lbl">Test Accuracy</div><div class="val" id="m-acc">—</div></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('roc')">ROC Curves</button>
+        <button class="tab" onclick="showTab('cm')">Confusion Matrix</button>
+        <button class="tab" onclick="showTab('stats')">Survival Stats</button>
+        <button class="tab" onclick="showTab('fi')">Feature Imp.</button>
+      </div>
+
+      <div id="tab-roc" class="tab-content">
+        <img src="/static/roc_curve.png" onerror="this.style.display='none';document.getElementById('no-roc').style.display='block'">
+        <div id="no-roc" class="no-chart" style="display:none">Train model first: <code>python src/train.py</code></div>
+      </div>
+      <div id="tab-cm" class="tab-content" style="display:none">
+        <img src="/static/confusion_matrix.png" onerror="this.style.display='none';document.getElementById('no-cm').style.display='block'">
+        <div id="no-cm" class="no-chart" style="display:none">Train model first: <code>python src/train.py</code></div>
+      </div>
+      <div id="tab-stats" class="tab-content" style="display:none">
+        <img src="/static/survival_stats.png" onerror="this.style.display='none';document.getElementById('no-stats').style.display='block'">
+        <div id="no-stats" class="no-chart" style="display:none">Train model first: <code>python src/train.py</code></div>
+      </div>
+      <div id="tab-fi" class="tab-content" style="display:none">
+        <img src="/static/feature_importance.png" onerror="this.style.display='none';document.getElementById('no-fi').style.display='block'">
+        <div id="no-fi" class="no-chart" style="display:none">Available when best model is Random Forest</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <h2>Prediction History</h2>
+      <div id="hist-wrap"><div class="empty">No predictions yet.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── Boot ── */
+(function boot(){
+  fetch('/metrics')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d.model_name){
+        document.getElementById('m-name').textContent = d.model_name;
+        document.getElementById('m-auc').textContent  = d.test_auc;
+        document.getElementById('m-acc').textContent  = d.test_acc;
+      }
+    }).catch(function(){});
+  loadHistory();
+})();
+
+/* ── Predict ── */
+function runPredict(){
+  var btn = document.getElementById('predict-btn');
+  var ld  = document.getElementById('loading');
+  var res = document.getElementById('result');
+  btn.disabled = true;
+  ld.style.display  = 'block';
+  res.style.display = 'none';
+
+  var body = {
+    pclass:   parseInt(document.getElementById('pclass').value),
+    sex:      document.getElementById('sex').value,
+    age:      parseFloat(document.getElementById('age').value),
+    sibsp:    parseInt(document.getElementById('sibsp').value),
+    parch:    parseInt(document.getElementById('parch').value),
+    fare:     parseFloat(document.getElementById('fare').value),
+    embarked: document.getElementById('embarked').value,
+    title:    document.getElementById('title').value,
+  };
+
+  fetch('/predict', {
+    method:  'POST',
+    headers: {'Content-Type': 'application/json'},
+    body:    JSON.stringify(body)
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    if(d.error){ throw new Error(d.error); }
+
+    var survived = d.survival === 'Survived';
+    var st = document.getElementById('survival-text');
+    st.textContent  = survived ? '✓ ' + d.survival : '✗ ' + d.survival;
+    st.className    = 'survival-text ' + (survived ? 'survived' : 'perished-txt');
+
+    document.getElementById('prob-text').textContent =
+      'Survival probability: ' + d.survival_pct + ' (' + d.chance_level + ' chance)';
+
+    var chanceClass = {High:'b-green', Medium:'b-amber', Low:'b-red'}[d.chance_level] || 'b-blue';
+    document.getElementById('badges').innerHTML =
+      '<span class="badge ' + chanceClass + '">' + d.chance_level + ' Chance</span>' +
+      '<span class="badge b-blue">AUC ' + d.model_auc + '</span>' +
+      '<span class="badge b-blue">' + d.model_name + '</span>';
+
+    res.className     = 'result' + (survived ? '' : ' perished');
+    res.style.display = 'block';
+    loadHistory();
+  })
+  .catch(function(e){
+    document.getElementById('survival-text').textContent = 'Error: ' + e.message;
+    document.getElementById('survival-text').className = 'survival-text perished-txt';
+    res.className = 'result perished';
+    res.style.display = 'block';
+  })
+  .finally(function(){
+    btn.disabled      = false;
+    ld.style.display  = 'none';
+  });
+}
+
+/* ── History ── */
+function loadHistory(){
+  fetch('/history?limit=8')
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var wrap = document.getElementById('hist-wrap');
+      if(!d.predictions || !d.predictions.length){
+        wrap.innerHTML = '<div class="empty">No predictions yet.</div>';
+        return;
+      }
+      var rows = d.predictions.map(function(p){
+        var sur = p.survival === 'Survived';
+        return '<tr>' +
+          '<td>' + (p.ts||'').substring(11,19) + '</td>' +
+          '<td>' + ['','1st','2nd','3rd'][p.pclass||0] + '</td>' +
+          '<td>' + (p.sex===1?'F':'M') + '</td>' +
+          '<td>' + Math.round(p.age||0) + '</td>' +
+          '<td>' + (sur ? '<span style="color:#2ecc71">Survived</span>'
+                        : '<span style="color:#e74c3c">Perished</span>') + '</td>' +
+          '<td>' + ((p.probability||0)*100).toFixed(1) + '%</td>' +
+        '</tr>';
+      }).join('');
+      wrap.innerHTML =
+        '<div style="overflow-x:auto"><table class="hist-table">' +
+        '<thead><tr><th>Time</th><th>Class</th><th>Sex</th><th>Age</th><th>Result</th><th>Prob</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    }).catch(function(){});
+}
+
+/* ── Tabs ── */
+function showTab(name){
+  var tabs = ['roc','cm','stats','fi'];
+  tabs.forEach(function(t){
+    document.getElementById('tab-'+t).style.display = (t===name) ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(function(b, i){
+    b.classList.toggle('active', tabs[i] === name);
+  });
+}
+</script>
+</body>
+</html>
